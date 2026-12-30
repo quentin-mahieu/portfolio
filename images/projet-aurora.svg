@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="Apercu du projet Aurora, galerie de photos responsive">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c3aed"/>
+      <stop offset="0.5" stop-color="#db2777"/>
+      <stop offset="1" stop-color="#fb923c"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <circle cx="90" cy="70" r="90" fill="#ffffff" opacity="0.10"/>
+  <circle cx="580" cy="350" r="120" fill="#ffffff" opacity="0.10"/>
+  <rect x="84" y="74" width="220" height="150" rx="18" fill="#ffffff" opacity="0.92"/>
+  <rect x="100" y="90" width="188" height="118" rx="10" fill="#c4b5fd"/>
+  <circle cx="156" cy="132" r="20" fill="#fde68a"/>
+  <path d="M100 196l52-46 34 30 40-36 62 52Z" fill="#8b5cf6"/>
+  <rect x="330" y="74" width="226" height="150" rx="18" fill="#ffffff" opacity="0.92"/>
+  <rect x="346" y="90" width="194" height="118" rx="10" fill="#fbcfe8"/>
+  <circle cx="402" cy="136" r="22" fill="#f472b6"/>
+  <path d="M346 200l58-50 36 32 44-40 56 58Z" fill="#db2777"/>
+  <rect x="84" y="250" width="150" height="84" rx="16" fill="#ffffff" opacity="0.88"/>
+  <rect x="252" y="250" width="150" height="84" rx="16" fill="#ffffff" opacity="0.74"/>
+  <rect x="420" y="250" width="136" height="84" rx="16" fill="#ffffff" opacity="0.88"/>
+  <rect x="102" y="276" width="90" height="12" rx="6" fill="#a78bfa"/>
+  <rect x="102" y="298" width="60" height="10" rx="5" fill="#ddd6fe"/>
+  <rect x="270" y="276" width="90" height="12" rx="6" fill="#f9a8d4"/>
+  <rect x="270" y="298" width="66" height="10" rx="5" fill="#fce7f3"/>
+  <rect x="438" y="276" width="88" height="12" rx="6" fill="#fdba74"/>
+  <rect x="438" y="298" width="58" height="10" rx="5" fill="#ffedd5"/>
+</svg>

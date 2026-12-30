@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Portfolio de Camille Laurent, developpeuse web front-end. Sites accessibles, responsives et interactifs en HTML, CSS et JavaScript.">
+  <meta name="theme-color" content="#4f46e5">
+  <title>Camille Laurent | Developpeuse web front-end</title>
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Applied before first paint to avoid a flash of the wrong theme.
+    (function () {
+      document.documentElement.classList.add("js");
+      try {
+        var stored = localStorage.getItem("theme");
+        var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var theme = stored === "dark" || stored === "light" ? stored : (prefersDark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (error) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu principal</a>
+
+  <header class="site-header" id="entete">
+    <div class="container header-inner">
+      <a class="logo" href="#accueil" aria-label="Camille Laurent, retour a l'accueil">
+        <img src="images/favicon.svg" alt="" width="40" height="40">
+        <span>Camille<span class="logo-dot">.</span>Laurent</span>
+      </a>
+
+      <nav id="menu-principal" class="main-nav" aria-label="Navigation principale">
+        <ul>
+          <li><a href="#accueil" class="nav-link active" aria-current="true">Accueil</a></li>
+          <li><a href="#apropos" class="nav-link">A propos</a></li>
+          <li><a href="#projets" class="nav-link">Projets</a></li>
+          <li><a href="#contact" class="nav-link">Contact</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="theme-toggle" class="icon-button" aria-label="Activer le theme sombre" aria-pressed="false" title="Changer de theme">
+          <svg class="icon icon-sun" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <svg class="icon icon-moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+            <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button type="button" id="menu-toggle" class="icon-button menu-toggle" aria-label="Ouvrir le menu de navigation" aria-expanded="false" aria-controls="menu-principal">
+          <span class="bar"></span>
+          <span class="bar"></span>
+          <span class="bar"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenu">
+    <!-- HERO -->
+    <section class="hero" id="accueil" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div class="hero-text">
+          <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span>Disponible pour des projets freelance</p>
+          <h1 id="hero-title">Bonjour, je suis <span class="gradient-text">Camille Laurent</span></h1>
+          <p class="lead">Developpeuse web front-end, je construis des sites accessibles, rapides et agreables a utiliser sur tous les ecrans, avec HTML, CSS et JavaScript.</p>
+          <div class="hero-actions">
+            <a href="#projets" class="btn btn-primary">Voir mes projets</a>
+            <a href="#contact" class="btn btn-secondary">Me contacter</a>
+          </div>
+          <dl class="hero-stats">
+            <div>
+              <dt>Projets publies</dt>
+              <dd>6</dd>
+            </div>
+            <div>
+              <dt>Technologies</dt>
+              <dd>3</dd>
+            </div>
+            <div>
+              <dt>Objectif accessibilite</dt>
+              <dd>AA</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="hero-art">
+          <img src="images/hero.svg" alt="Illustration d'une fenetre de navigateur affichant du code HTML, CSS et JavaScript" width="620" height="480">
+        </div>
+      </div>
+    </section>
+
+    <!-- A PROPOS -->
+    <section class="section" id="apropos" aria-labelledby="apropos-title">
+      <div class="container">
+        <p class="section-kicker">A propos</p>
+        <h2 id="apropos-title">Une developpeuse qui code pour les personnes</h2>
+
+        <div class="about-grid">
+          <article class="card reveal">
+            <div class="about-intro">
+              <img class="avatar" src="images/avatar.svg" alt="Portrait illustre de Camille Laurent, cheveux fonces et haut jaune" width="120" height="120">
+              <p>Je m'appelle Camille et je transforme des maquettes en pages web vivantes, utiles et inclusives. Chaque projet demarre par la structure HTML, se construit avec des feuilles de style organisees, puis prend vie grace a JavaScript.</p>
+              <p>Je porte une attention particuliere a l'accessibilite : navigation au clavier, contraste suffisant, textes alternatifs et lecteurs d'ecran font partie de chaque ligne de code.</p>
+            </div>
+
+            <h3>Parcours</h3>
+            <ol class="timeline">
+              <li><strong>2026</strong> : developpeuse front-end freelance, creation de sites vitrines et d'applications web.</li>
+              <li><strong>2024 - 2025</strong> : formation au developpement web complet, projets autour du HTML, du CSS et du JavaScript.</li>
+              <li><strong>2022 - 2024</strong> : assistante chef de projet digital, coordination de refontes de sites.</li>
+            </ol>
+          </article>
+
+          <aside class="card reveal" aria-labelledby="competences-title">
+            <h3 id="competences-title">Competences</h3>
+            <ul class="skills">
+              <li>
+                <div class="skill-head"><span>HTML semantique</span><span class="skill-value">95 %</span></div>
+                <div class="skill-bar" role="progressbar" aria-label="Niveau en HTML semantique" aria-valuemin="0" aria-valuemax="100" aria-valuenow="95"><span style="--level: 95%"></span></div>
+              </li>
+              <li>
+                <div class="skill-head"><span>CSS et responsive design</span><span class="skill-value">90 %</span></div>
+                <div class="skill-bar" role="progressbar" aria-label="Niveau en CSS et responsive design" aria-valuemin="0" aria-valuemax="100" aria-valuenow="90"><span style="--level: 90%"></span></div>
+              </li>
+              <li>
+                <div class="skill-head"><span>JavaScript</span><span class="skill-value">85 %</span></div>
+                <div class="skill-bar" role="progressbar" aria-label="Niveau en JavaScript" aria-valuemin="0" aria-valuemax="100" aria-valuenow="85"><span style="--level: 85%"></span></div>
+              </li>
+              <li>
+                <div class="skill-head"><span>Accessibilite numerique</span><span class="skill-value">88 %</span></div>
+                <div class="skill-bar" role="progressbar" aria-label="Niveau en accessibilite numerique" aria-valuemin="0" aria-valuemax="100" aria-valuenow="88"><span style="--level: 88%"></span></div>
+              </li>
+              <li>
+                <div class="skill-head"><span>Git et GitHub</span><span class="skill-value">80 %</span></div>
+                <div class="skill-bar" role="progressbar" aria-label="Niveau en Git et GitHub" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80"><span style="--level: 80%"></span></div>
+              </li>
+            </ul>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROJETS -->
+    <section class="section section-alt" id="projets" aria-labelledby="projets-title">
+      <div class="container">
+        <p class="section-kicker">Portfolio</p>
+        <h2 id="projets-title">Mes projets recents</h2>
+        <p class="section-intro">Six realisations pour montrer la structure HTML, la mise en forme CSS, l'interactivite JavaScript et les bonnes pratiques d'accessibilite.</p>
+
+        <div class="filters" role="group" aria-label="Filtrer les projets par categorie">
+          <button type="button" class="filter-btn active" data-filter="tous" aria-pressed="true">Tous</button>
+          <button type="button" class="filter-btn" data-filter="css" aria-pressed="false">HTML et CSS</button>
+          <button type="button" class="filter-btn" data-filter="js" aria-pressed="false">JavaScript</button>
+          <button type="button" class="filter-btn" data-filter="accessibilite" aria-pressed="false">Accessibilite</button>
+        </div>
+        <p id="filtre-compteur" class="filter-count" role="status" aria-live="polite">6 projets affiches</p>
+
+        <ul class="projects-grid" id="projects-grid">
+          <li class="project-card reveal" data-category="css">
+            <img src="images/projet-aurora.svg" alt="Apercu du projet Aurora : galerie de photos aux teintes violettes et roses" width="640" height="400">
+            <div class="project-body">
+              <span class="tag">HTML et CSS</span>
+              <h3>Aurora</h3>
+              <p>Galerie de photos responsive en CSS Grid et Flexbox, avec effets au survol et transitions douces.</p>
+              <button type="button" class="btn-detail" data-project="aurora">Voir le detail</button>
+            </div>
+          </li>
+          <li class="project-card reveal" data-category="js">
+            <img src="images/projet-meteo.svg" alt="Apercu du projet Meteo Instant : soleil, nuage et temperature de 18 degres" width="640" height="400">
+            <div class="project-body">
+              <span class="tag">JavaScript</span>
+              <h3>Meteo Instant</h3>
+              <p>Application meteo qui recupere les previsions en direct avec fetch et des fonctions asynchrones.</p>
+              <button type="button" class="btn-detail" data-project="meteo">Voir le detail</button>
+            </div>
+          </li>
+          <li class="project-card reveal" data-category="js">
+            <img src="images/projet-carnet.svg" alt="Apercu du projet Carnet de lecture : un livre avec marque-page et une liste de suivi" width="640" height="400">
+            <div class="project-body">
+              <span class="tag">JavaScript</span>
+              <h3>Carnet de lecture</h3>
+              <p>Suivi de lecture qui memorise les livres lus dans le navigateur grace a localStorage.</p>
+              <button type="button" class="btn-detail" data-project="carnet">Voir le detail</button>
+            </div>
+          </li>
+          <li class="project-card reveal" data-category="accessibilite">
+            <img src="images/projet-accessible.svg" alt="Apercu du projet Portfolio accessible : fenetre de navigateur sombre avec fort contraste" width="640" height="400">
+            <div class="project-body">
+              <span class="tag">Accessibilite</span>
+              <h3>Portfolio accessible</h3>
+              <p>Maquette de portfolio concue pour la navigation au clavier, les lecteurs d'ecran et le contraste eleve.</p>
+              <button type="button" class="btn-detail" data-project="accessible">Voir le detail</button>
+            </div>
+          </li>
+          <li class="project-card reveal" data-category="css">
+            <img src="images/projet-boutique.svg" alt="Apercu du projet Boutique Verte : plante en pot et cartes de produits" width="640" height="400">
+            <div class="project-body">
+              <span class="tag">HTML et CSS</span>
+              <h3>Boutique Verte</h3>
+              <p>Vitrine de produits de jardinage mise en page avec CSS Grid et personnalisee avec des variables CSS.</p>
+              <button type="button" class="btn-detail" data-project="boutique">Voir le detail</button>
+            </div>
+          </li>
+          <li class="project-card reveal" data-category="js">
+            <img src="images/projet-quiz.svg" alt="Apercu du projet Quiz Culture : question a choix multiples et score de 3 sur 5" width="640" height="400">
+            <div class="project-body">
+              <span class="tag">JavaScript</span>
+              <h3>Quiz Culture</h3>
+              <p>Jeu de questions chronometre avec score, gestion des evenements et manipulation du DOM.</p>
+              <button type="button" class="btn-detail" data-project="quiz">Voir le detail</button>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="section" id="contact" aria-labelledby="contact-title">
+      <div class="container contact-grid">
+        <div>
+          <p class="section-kicker">Contact</p>
+          <h2 id="contact-title">Parlons de votre projet</h2>
+          <p>Une question, une idee de site ou une mission freelance ? Remplissez le formulaire, la validation est effectuee en JavaScript avant l'envoi.</p>
+          <ul class="contact-info">
+            <li><strong>Email</strong> : <a href="mailto:camille.laurent@example.com">camille.laurent@example.com</a></li>
+            <li><strong>Localisation</strong> : Lyon, France, disponible a distance</li>
+            <li><strong>Delai de reponse</strong> : sous 48 heures</li>
+          </ul>
+        </div>
+
+        <form id="contact-form" class="card contact-form" novalidate aria-labelledby="form-title">
+          <h3 id="form-title">Formulaire de contact</h3>
+          <div class="field">
+            <label for="nom">Nom complet <span class="required" aria-hidden="true">*</span></label>
+            <input type="text" id="nom" name="nom" autocomplete="name" required aria-required="true" aria-describedby="nom-erreur">
+            <p class="error-message" id="nom-erreur" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="email">Adresse email <span class="required" aria-hidden="true">*</span></label>
+            <input type="email" id="email" name="email" autocomplete="email" required aria-required="true" aria-describedby="email-erreur">
+            <p class="error-message" id="email-erreur" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="sujet">Sujet <span class="required" aria-hidden="true">*</span></label>
+            <select id="sujet" name="sujet" required aria-required="true" aria-describedby="sujet-erreur">
+              <option value="">Choisissez un sujet</option>
+              <option value="site">Creation d'un site vitrine</option>
+              <option value="application">Application web</option>
+              <option value="accessibilite">Audit d'accessibilite</option>
+              <option value="autre">Autre demande</option>
+            </select>
+            <p class="error-message" id="sujet-erreur" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="message">Message <span class="required" aria-hidden="true">*</span></label>
+            <textarea id="message" name="message" rows="5" required aria-required="true" aria-describedby="message-erreur message-aide"></textarea>
+            <p class="help-text" id="message-aide">10 caracteres minimum.</p>
+            <p class="error-message" id="message-erreur" role="alert"></p>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Envoyer le message</button>
+          <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
+          <p class="form-note">Formulaire de demonstration : aucun message n'est reellement envoye.</p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>&copy; <span id="annee">2026</span> Camille Laurent. Site realise avec HTML, CSS et JavaScript.</p>
+      <ul class="footer-links">
+        <li><a href="https://github.com/" target="_blank" rel="noopener noreferrer">GitHub<span class="sr-only"> (nouvel onglet)</span></a></li>
+        <li><a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer">LinkedIn<span class="sr-only"> (nouvel onglet)</span></a></li>
+        <li><a href="#accueil">Retour en haut</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <button type="button" id="back-to-top" class="back-to-top" aria-label="Revenir en haut de la page" title="Revenir en haut">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+      <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+
+  <!-- MODALE PROJET -->
+  <dialog id="projet-dialog" class="project-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-content">
+      <button type="button" id="dialog-close" class="icon-button dialog-close" aria-label="Fermer le detail du projet">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+          <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <img id="dialog-image" src="images/projet-aurora.svg" alt="" width="640" height="400">
+      <div class="dialog-body">
+        <span class="tag" id="dialog-category"></span>
+        <h2 id="dialog-title"></h2>
+        <p id="dialog-description"></p>
+        <ul class="dialog-tags" id="dialog-tags" aria-label="Technologies utilisees"></ul>
+        <ul class="dialog-points" id="dialog-points" aria-label="Points cles du projet"></ul>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
