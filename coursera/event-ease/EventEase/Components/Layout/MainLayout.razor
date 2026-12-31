@@ -1,0 +1,30 @@
+@inherits LayoutComponentBase
+@inject UserSession Session
+
+<div class="app-shell">
+    <header class="app-header">
+        <a class="brand" href="/">Event<span>Ease</span></a>
+        <NavMenu />
+        <div class="session-chip" data-testid="session-chip">
+            @if (Session.IsSignedIn)
+            {
+                <span class="session-chip__dot session-chip__dot--on"></span>
+                <span>Signed in as <strong>@Session.DisplayName</strong></span>
+            }
+            else
+            {
+                <span class="session-chip__dot"></span>
+                <span>Guest session</span>
+            }
+        </div>
+    </header>
+
+    <main class="app-main">
+        @Body
+    </main>
+
+    <footer class="app-footer">
+        <span>EventEase · Blazor for Front-End Development capstone</span>
+        <a href="/session">Session details</a>
+    </footer>
+</div>

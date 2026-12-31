@@ -1,0 +1,85 @@
+@page "/session"
+@inject UserSession Session
+@inject IEventService EventService
+
+<PageTitle>Session state · EventEase</PageTitle>
+
+<div class="page-head">
+    <div>
+        <h1>Your session state</h1>
+        <p>
+            EventEase keeps this state in a scoped <code>UserSession</code> service: it lives for
+            the length of your browser circuit, survives navigation between pages and is not
+            shared with other visitors.
+        </p>
+    </div>
+    @if (Session.IsSignedIn)
+    {
+        <button type="button" class="btn" @onclick="SignOut">Sign out of this session</button>
+    }
+</div>
+
+<div class="detail-layout">
+    <section class="panel" data-testid="session-identity">
+        <h2>Identity</h2>
+        @if (Session.IsSignedIn)
+        {
+            <p class="big-number">@Session.DisplayName</p>
+            <dl class="summary-list">
+                <div><dt>Email</dt><dd>@Session.Email</dd></div>
+                <div><dt>Registration reference</dt><dd><code>@Session.LastReference</code></dd></div>
+                <div><dt>Active event</dt><dd>@(Session.ActiveEventTitle ?? "None")</dd></div>
+            </dl>
+            <p class="muted">Registered during this session. Signing out clears the identity; the rest of the app keeps working as a guest.</p>
+        }
+        else
+        {
+            <p class="big-number">Guest</p>
+            <p>You have not registered in this session yet. <a href="/events">Pick an event</a> and register: your name will appear here and in the header.</p>
+        }
+    </section>
+
+    <aside class="panel">
+        <h2>Session counters</h2>
+        <dl class="summary-list">
+            <div><dt>Pages viewed</dt><dd data-testid="session-page-views">@Session.PageViews</dd></div>
+            <div><dt>Last opened event</dt><dd>@(Session.ActiveEventTitle ?? "None")</dd></div>
+            <div><dt>Events in catalogue</dt><dd>@EventService.GetAll().Count</dd></div>
+        </dl>
+        <a class="btn" href="/events">Browse events</a>
+    </aside>
+</div>
+
+<section class="section">
+    <h2>Activity in this session</h2>
+    @if (Session.Activity.Count == 0)
+    {
+        <p class="empty">No activity recorded yet.</p>
+    }
+    else
+    {
+        <ol class="activity-list" data-testid="session-activity">
+            @for (var i = Session.Activity.Count - 1; i >= 0; i--)
+            {
+                var entry = Session.Activity[i];
+                <li>
+                    <span class="activity-list__time">@entry.At.ToString("HH:mm:ss")</span>
+                    <span class="pill">@entry.Kind</span>
+                    <span>@entry.Description</span>
+                </li>
+            }
+        </ol>
+    }
+</section>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Session.TrackPageView("Session");
+    }
+
+    private void SignOut()
+    {
+        Session.SignOut();
+    }
+}

@@ -1,0 +1,84 @@
+@page "/events/{EventId:int}"
+@inject IEventService EventService
+@inject IRegistrationService Registrations
+@inject UserSession Session
+
+<PageTitle>@(_event?.Title ?? "Event not found") · EventEase</PageTitle>
+
+@if (_event is null)
+{
+    <section class="panel panel--warning" data-testid="event-missing">
+        <h1>Event not found</h1>
+        <p>
+            We could not find an event with the identifier <strong>#@EventId</strong>.
+            It may have been removed, or the link may contain a typo.
+        </p>
+        <a class="btn btn--primary" href="/events">Back to all events</a>
+    </section>
+}
+else
+{
+    var item = _event;
+    var remaining = Registrations.RemainingSeats(item);
+    var booked = Registrations.CountSeats(item.Id);
+
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="/events">Events</a>
+        <span aria-hidden="true">/</span>
+        <span>@item.Title</span>
+    </nav>
+
+    <h1>@item.Title</h1>
+
+    <div class="detail-layout">
+        <EventCard Event="item" ReadOnly="true" />
+
+        <aside class="panel">
+            <h2>Availability</h2>
+            <p class="big-number">@remaining <small>seats left</small></p>
+            <p>@booked of @item.Capacity seats are already booked.</p>
+            <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="@item.Capacity" aria-valuenow="@booked"
+                 aria-label="Seats booked">
+                <span style="width:@(Percent(booked, item.Capacity))%"></span>
+            </div>
+
+            @if (!item.IsPublished)
+            {
+                <p class="notice notice--info">This event is a draft: registration stays disabled until it is published.</p>
+                <a class="btn" href="@($"/events/{item.Id}/edit")">Edit the draft</a>
+            }
+            else if (remaining > 0)
+            {
+                <a class="btn btn--primary" href="@($"/events/{item.Id}/register")">Register for this event</a>
+            }
+            else
+            {
+                <p class="notice notice--warning">This event is full.</p>
+            }
+
+            <a class="btn" href="@($"/events/{item.Id}/check-in")">Attendance board</a>
+            <a class="btn btn--ghost" href="@($"/events/{item.Id}/edit")">Edit event</a>
+        </aside>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int EventId { get; set; }
+
+    private EventItem? _event;
+
+    protected override void OnParametersSet()
+    {
+        _event = EventService.GetById(EventId);
+        if (_event is not null)
+        {
+            Session.SetActiveEvent(_event);
+        }
+
+        Session.TrackPageView($"Event #{EventId}");
+    }
+
+    private static int Percent(int booked, int capacity) =>
+        capacity <= 0 ? 0 : Math.Min(100, (int)Math.Round(100.0 * booked / capacity));
+}

@@ -1,0 +1,114 @@
+@page "/events"
+@inject IEventService EventService
+@inject IRegistrationService Registrations
+@inject UserSession Session
+
+<PageTitle>EventEase · Events</PageTitle>
+
+<div class="page-head">
+    <div>
+        <h1>Events</h1>
+        <p>@_all.Count events in the catalogue. Drafts stay visible here so organisers can finish them.</p>
+    </div>
+    <a class="btn btn--primary" href="/events/new">New event</a>
+</div>
+
+<div class="filters">
+    <div class="field">
+        <label for="event-search">Search</label>
+        <input id="event-search" class="form-control" placeholder="Title, location or category"
+               @bind="_search" @bind:event="oninput" />
+    </div>
+    <div class="field">
+        <label for="event-category">Category</label>
+        <select id="event-category" class="form-control" @bind="_category">
+            <option value="">All categories</option>
+            @foreach (var category in EventItem.Categories)
+            {
+                <option value="@category">@category</option>
+            }
+        </select>
+    </div>
+    <div class="field">
+        <label for="event-when">When</label>
+        <select id="event-when" class="form-control" @bind="_when">
+            <option value="all">All dates</option>
+            <option value="upcoming">Upcoming</option>
+            <option value="past">Past</option>
+        </select>
+    </div>
+</div>
+
+@if (Filtered.Count == 0)
+{
+    <p class="empty">No event matches your filters. <button class="link-button" @onclick="ResetFilters">Clear filters</button></p>
+}
+else
+{
+    <p class="result-count">Showing @Filtered.Count of @_all.Count events</p>
+    <div class="card-grid">
+        @foreach (var item in Filtered)
+        {
+            var remaining = Registrations.RemainingSeats(item);
+            <EventCard Event="item" ReadOnly="true">
+                <a class="btn btn--primary btn--small" href="@($"/events/{item.Id}")">Details</a>
+                @if (item.IsPublished && remaining > 0)
+                {
+                    <a class="btn btn--small" href="@($"/events/{item.Id}/register")">Register</a>
+                }
+                <a class="btn btn--small" href="@($"/events/{item.Id}/edit")">Edit</a>
+            </EventCard>
+        }
+    </div>
+}
+
+@code {
+    private List<EventItem> _all = new();
+    private string _search = string.Empty;
+    private string _category = string.Empty;
+    private string _when = "all";
+
+    private List<EventItem> Filtered
+    {
+        get
+        {
+            IEnumerable<EventItem> query = _all;
+
+            if (!string.IsNullOrWhiteSpace(_search))
+            {
+                var term = _search.Trim();
+                query = query.Where(e =>
+                    e.Title.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    e.Location.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    e.Category.Contains(term, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrEmpty(_category))
+            {
+                query = query.Where(e => e.Category == _category);
+            }
+
+            query = _when switch
+            {
+                "upcoming" => query.Where(e => e.IsUpcoming),
+                "past" => query.Where(e => !e.IsUpcoming),
+                _ => query
+            };
+
+            return query.OrderBy(e => e.StartsAt).ToList();
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        Session.TrackPageView("Events");
+        _all = EventService.GetAll().ToList();
+    }
+
+    private void ResetFilters()
+    {
+        _search = string.Empty;
+        _category = string.Empty;
+        _when = "all";
+    }
+}

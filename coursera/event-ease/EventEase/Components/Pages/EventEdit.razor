@@ -1,0 +1,179 @@
+@page "/events/new"
+@page "/events/{EventId:int}/edit"
+@using System.ComponentModel.DataAnnotations
+@inject IEventService EventService
+@inject IRegistrationService Registrations
+@inject NavigationManager Navigation
+@inject UserSession Session
+
+<PageTitle>@(IsNew ? "New event" : $"Edit event #{EventId}") · EventEase</PageTitle>
+
+@if (_missing)
+{
+    <section class="panel panel--warning" data-testid="event-missing">
+        <h1>Event not found</h1>
+        <p>Event <strong>#@EventId</strong> does not exist, so it cannot be edited.</p>
+        <a class="btn btn--primary" href="/events">Back to all events</a>
+    </section>
+}
+else if (_draft is not null)
+{
+    var draft = _draft;
+
+    <div class="page-head">
+        <div>
+            <h1>@(IsNew ? "Create a new event" : $"Edit event #{draft.Id}")</h1>
+            <p>
+                The event card below is bound two-way to this page: type in a field and the live
+                preview on the right updates immediately through <code>@bind-Event</code>.
+            </p>
+        </div>
+        <a class="btn btn--ghost" href="@(IsNew ? "/events" : $"/events/{draft.Id}")">Cancel</a>
+    </div>
+
+    @if (_saveError is not null)
+    {
+        <div class="notice notice--error" role="alert">@_saveError</div>
+    }
+    @if (_saved)
+    {
+        <div class="notice notice--success" role="status">The event was saved.</div>
+    }
+
+    <div class="edit-layout">
+        <EditForm Model="draft" OnValidSubmit="SaveAsync" id="event-edit-form">
+            <DataAnnotationsValidator />
+
+            <EventCard @bind-Event="draft" ReadOnly="false" />
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn--primary">@(IsNew ? "Publish event" : "Save changes")</button>
+                <button type="button" class="btn" @onclick="ResetDraft">Reset form</button>
+            </div>
+        </EditForm>
+
+        <aside class="panel preview-panel">
+            <h2>Live preview</h2>
+            <p class="muted">
+                This card is rendered from the page's copy of the model. It changes as you type,
+                which shows that the child component pushed its changes back to the parent.
+            </p>
+            <EventCard Event="draft" ReadOnly="true" />
+            <dl class="binding-debug">
+                <dt>Parent value of Title</dt>
+                <dd data-testid="preview-title">@draft.Title</dd>
+                <dt>Parent value of Capacity</dt>
+                <dd data-testid="preview-capacity">@draft.Capacity</dd>
+                <dt>Parent value of Price</dt>
+                <dd>@draft.Price.ToString("0.00")</dd>
+                <dt>Published</dt>
+                <dd>@(draft.IsPublished ? "Yes" : "No")</dd>
+            </dl>
+        </aside>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int? EventId { get; set; }
+
+    private EventItem? _draft;
+    private EventItem? _original;
+    private bool _missing;
+    private bool _saved;
+    private string? _saveError;
+
+    private bool IsNew => EventId is null;
+
+    protected override void OnParametersSet()
+    {
+        _saved = false;
+        _saveError = null;
+
+        if (EventId is null)
+        {
+            _missing = false;
+            _original = null;
+            _draft = new EventItem
+            {
+                StartsAt = DateTime.Today.AddDays(14).AddHours(18),
+                Capacity = 30
+            };
+            Session.TrackPageView("New event");
+            return;
+        }
+
+        var existing = EventService.GetById(EventId.Value);
+        if (existing is null)
+        {
+            _missing = true;
+            _draft = null;
+            return;
+        }
+
+        _missing = false;
+        _original = existing;
+        _draft = existing.Clone();
+        Session.SetActiveEvent(existing);
+        Session.TrackPageView($"Edit event #{existing.Id}");
+    }
+
+    private void SaveAsync()
+    {
+        if (_draft is null)
+        {
+            return;
+        }
+
+        // Server-side guard: the form already validates, but the page repeats the
+        // data-annotation checks before anything reaches the catalogue.
+        var validationResults = new List<ValidationResult>();
+        var isValid = Validator.TryValidateObject(
+            _draft,
+            new ValidationContext(_draft),
+            validationResults,
+            validateAllProperties: true);
+
+        if (!isValid)
+        {
+            _saveError = "The event could not be saved: " +
+                         string.Join(" ", validationResults.Select(r => r.ErrorMessage));
+            _saved = false;
+            return;
+        }
+
+        var bookedSeats = IsNew ? 0 : Registrations.CountSeats(_draft.Id);
+        if (_draft.Capacity < bookedSeats)
+        {
+            _saveError = $"Capacity cannot be lower than the {bookedSeats} seats already booked.";
+            _saved = false;
+            return;
+        }
+
+        if (IsNew)
+        {
+            var created = EventService.Add(_draft);
+            _saveError = null;
+            Navigation.NavigateTo($"/events/{created.Id}");
+            return;
+        }
+
+        var updated = EventService.Update(_draft);
+        _saved = updated;
+        _saveError = updated ? null : $"Event #{_draft.Id} no longer exists.";
+        if (updated)
+        {
+            _original = _draft.Clone();
+            _draft = _draft.Clone();
+        }
+    }
+
+    private void ResetDraft()
+    {
+        _saved = false;
+        _saveError = null;
+        _draft = _original is null
+            ? new EventItem { StartsAt = DateTime.Today.AddDays(14).AddHours(18), Capacity = 30 }
+            : _original.Clone();
+    }
+}

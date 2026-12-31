@@ -1,0 +1,40 @@
+@page "/{*catchAll}"
+@inject NavigationManager Navigation
+
+<PageTitle>Page not found · EventEase</PageTitle>
+
+@*
+    Catch-all route. Any URL that does not match a page - including URLs that
+    look right but fail a route constraint, such as /events/abc for the route
+    /events/{EventId:int} - lands here instead of showing Blazor's bare default
+    "not found" text. This is the routing error handler of the application.
+*@
+<section class="panel panel--warning not-found" data-testid="not-found">
+    <p class="eyebrow">Error 404 · routing</p>
+    <h1>This page does not exist</h1>
+    <p>
+        Nothing in EventEase matches <code>@Path</code>. The link may be mistyped, the event
+        may have been removed, or an identifier is not a number (event pages expect
+        <code>/events/1</code>, not <code>/events/one</code>).
+    </p>
+
+    <div class="form-actions">
+        <a class="btn btn--primary" href="/">Go to the home page</a>
+        <a class="btn" href="/events">Browse all events</a>
+    </div>
+
+    <h2>Routes that do exist</h2>
+    <ul class="route-list">
+        <li><code>/events</code> - event catalogue</li>
+        <li><code>/events/new</code> - create an event</li>
+        <li><code>/events/{id}</code> - event details (numeric id)</li>
+        <li><code>/events/{id}/edit</code> - edit an event</li>
+        <li><code>/events/{id}/register</code> - registration form</li>
+        <li><code>/events/{id}/check-in</code> - attendance board</li>
+        <li><code>/session</code> - current session state</li>
+    </ul>
+</section>
+
+@code {
+    private string Path => "/" + Navigation.ToBaseRelativePath(Navigation.Uri).TrimStart('/').Split('?')[0];
+}

@@ -1,0 +1,184 @@
+@page "/events/{EventId:int}/check-in"
+@inject IEventService EventService
+@inject IRegistrationService Registrations
+@inject IAttendanceService Attendance
+@inject UserSession Session
+
+<PageTitle>Attendance · @(_event?.Title ?? "Event not found") · EventEase</PageTitle>
+
+@if (_event is null)
+{
+    <section class="panel panel--warning" data-testid="event-missing">
+        <h1>Event not found</h1>
+        <p>No event exists with the identifier <strong>#@EventId</strong>, so there is no attendance to track.</p>
+        <a class="btn btn--primary" href="/events">Back to all events</a>
+    </section>
+}
+else if (_report is not null)
+{
+    var item = _event;
+    var report = _report;
+
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="/events">Events</a>
+        <span aria-hidden="true">/</span>
+        <a href="@($"/events/{item.Id}")">@item.Title</a>
+        <span aria-hidden="true">/</span>
+        <span>Attendance</span>
+    </nav>
+
+    <div class="page-head">
+        <div>
+            <h1>Attendance board · @item.Title</h1>
+            <p>@item.StartsAt.ToString("dddd d MMMM yyyy, HH:mm") · @item.Location</p>
+        </div>
+        <a class="btn btn--ghost" href="@($"/events/{item.Id}/register")">Register an attendee</a>
+    </div>
+
+    <section class="stats" aria-label="Attendance summary">
+        <div class="stat">
+            <span class="stat__value" data-testid="registered-seats">@report.RegisteredSeats</span>
+            <span class="stat__label">seats registered (of @item.Capacity)</span>
+        </div>
+        <div class="stat">
+            <span class="stat__value" data-testid="checked-in-seats">@report.CheckedInSeats</span>
+            <span class="stat__label">seats checked in</span>
+        </div>
+        <div class="stat">
+            <span class="stat__value" data-testid="checked-in-registrations">@report.CheckedInRegistrations / @report.Registrations</span>
+            <span class="stat__label">registrations present</span>
+        </div>
+        <div class="stat">
+            <span class="stat__value" data-testid="attendance-rate">@report.AttendanceRate.ToString("0.0") %</span>
+            <span class="stat__label">attendance rate (seats)</span>
+        </div>
+    </section>
+
+    <div class="progress progress--large" role="progressbar" aria-label="Attendance rate"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="@report.AttendanceRate">
+        <span style="width:@(Math.Min(100, report.AttendanceRate).ToString(System.Globalization.CultureInfo.InvariantCulture))%"></span>
+    </div>
+
+    @if (_message is not null)
+    {
+        <div class="notice notice--success" role="status" data-testid="checkin-message">@_message</div>
+    }
+
+    @if (_attendees.Count == 0)
+    {
+        <p class="empty">Nobody has registered for this event yet. <a href="@($"/events/{item.Id}/register")">Be the first to register</a>.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table" data-testid="attendance-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Attendee</th>
+                        <th scope="col">Reference</th>
+                        <th scope="col">Seats</th>
+                        <th scope="col">Ticket</th>
+                        <th scope="col">Registered</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="sr-only">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var attendee in _attendees)
+                    {
+                        var isMe = Session.AttendeeId == attendee.Id;
+                        <tr class="@(attendee.IsCheckedIn ? "row--present" : "")" data-attendee-id="@attendee.Id">
+                            <td>
+                                <strong>@attendee.FullName</strong>
+                                @if (isMe)
+                                {
+                                    <span class="pill pill--you">You</span>
+                                }
+                                <span class="muted"> · @attendee.Organisation</span>
+                            </td>
+                            <td><code>@attendee.Reference</code></td>
+                            <td>@attendee.Seats</td>
+                            <td>@attendee.TicketType</td>
+                            <td>@attendee.RegisteredAt.ToLocalTime().ToString("d MMM HH:mm")</td>
+                            <td>
+                                @if (attendee.IsCheckedIn)
+                                {
+                                    <span class="pill pill--ok">Present@(attendee.CheckedInAt is null ? "" : " · " + attendee.CheckedInAt.Value.ToLocalTime().ToString("HH:mm"))</span>
+                                }
+                                else
+                                {
+                                    <span class="pill">Not arrived</span>
+                                }
+                            </td>
+                            <td>
+                                @if (attendee.IsCheckedIn)
+                                {
+                                    <button type="button" class="btn btn--small" @onclick="() => UndoCheckIn(attendee)">Undo check-in</button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn--primary btn--small" @onclick="() => CheckInAttendee(attendee)">Check in</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+@code {
+    [Parameter]
+    public int EventId { get; set; }
+
+    private EventItem? _event;
+    private List<Attendee> _attendees = new();
+    private AttendanceReport? _report;
+    private string? _message;
+
+    protected override void OnParametersSet()
+    {
+        _event = EventService.GetById(EventId);
+        _message = null;
+
+        if (_event is not null)
+        {
+            Session.SetActiveEvent(_event);
+        }
+
+        Session.TrackPageView($"Attendance board #{EventId}");
+        Reload();
+    }
+
+    private void Reload()
+    {
+        if (_event is null)
+        {
+            _attendees = new List<Attendee>();
+            _report = null;
+            return;
+        }
+
+        _attendees = Registrations.GetByEvent(_event.Id).ToList();
+        _report = Attendance.GetReport(_event.Id, _event.Capacity);
+    }
+
+    private void CheckInAttendee(Attendee attendee)
+    {
+        var ok = Attendance.CheckIn(EventId, attendee.Id);
+        _message = ok
+            ? $"{attendee.FullName} is checked in ({attendee.Seats} seat(s))."
+            : $"{attendee.FullName} could not be checked in: registration not found.";
+        Reload();
+    }
+
+    private void UndoCheckIn(Attendee attendee)
+    {
+        var ok = Attendance.UndoCheckIn(EventId, attendee.Id);
+        _message = ok
+            ? $"Check-in undone for {attendee.FullName}."
+            : $"{attendee.FullName} was not checked in.";
+        Reload();
+    }
+}

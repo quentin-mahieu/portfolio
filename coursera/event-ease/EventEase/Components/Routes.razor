@@ -1,0 +1,11 @@
+@*
+    Unmatched URLs (including /events/abc, rejected by the :int route constraint)
+    fall through to the catch-all route declared in Pages/NotFound.razor, which
+    shows a friendly 404 page instead of the framework's bare default message.
+*@
+<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>

@@ -1,0 +1,148 @@
+@using System.Globalization
+
+@*
+    Event Card component.
+    - ReadOnly = true : presentation card used in lists and on the details page.
+    - ReadOnly = false: editable card whose inputs use two-way binding.
+      The child edits Event.* and raises EventChanged, so the parent page can
+      write <EventCard @bind-Event="draft" /> and stay in sync.
+*@
+<article class="event-card @(ReadOnly ? "event-card--readonly" : "event-card--editable")" data-testid="event-card" data-event-id="@Event.Id">
+    <header class="event-card__header">
+        <span class="event-card__badge">@Event.Category</span>
+        <span class="event-card__status @(Event.IsPublished ? "event-card__status--live" : "event-card__status--draft")">
+            @(Event.IsPublished ? "Published" : "Draft")
+        </span>
+    </header>
+
+    @if (ReadOnly)
+    {
+        <h3 class="event-card__title">@Event.Title</h3>
+        <p class="event-card__description">@Event.Description</p>
+
+        <dl class="event-card__meta">
+            <div>
+                <dt>When</dt>
+                <dd><time datetime="@Event.StartsAt.ToString("s")">@Event.StartsAt.ToString("dddd d MMMM yyyy, HH:mm")</time></dd>
+            </div>
+            <div>
+                <dt>Where</dt>
+                <dd>@Event.Location</dd>
+            </div>
+            <div>
+                <dt>Capacity</dt>
+                <dd>@Event.Capacity seats</dd>
+            </div>
+            <div>
+                <dt>Price</dt>
+                <dd>@FormatPrice(Event.Price)</dd>
+            </div>
+        </dl>
+
+        @if (ChildContent is not null)
+        {
+            <footer class="event-card__actions">
+                @ChildContent
+            </footer>
+        }
+    }
+    else
+    {
+        <p class="event-card__hint">
+            Edit the fields below. Each change is pushed back to the parent page through the
+            <code>EventChanged</code> callback of the two-way binding.
+        </p>
+
+        <div class="event-card__field">
+            <label for="card-title-@Event.Id">Title</label>
+            <InputText id="card-title-@Event.Id" class="form-control"
+                       @bind-Value="Event.Title" @bind-Value:after="NotifyChangedAsync" />
+            <ValidationMessage For="() => Event.Title" />
+        </div>
+
+        <div class="event-card__field">
+            <label for="card-description-@Event.Id">Description</label>
+            <InputTextArea id="card-description-@Event.Id" class="form-control" rows="3"
+                           @bind-Value="Event.Description" @bind-Value:after="NotifyChangedAsync" />
+            <ValidationMessage For="() => Event.Description" />
+        </div>
+
+        <div class="event-card__row">
+            <div class="event-card__field">
+                <label for="card-category-@Event.Id">Category</label>
+                <InputSelect id="card-category-@Event.Id" class="form-control"
+                             @bind-Value="Event.Category" @bind-Value:after="NotifyChangedAsync">
+                    @foreach (var category in EventItem.Categories)
+                    {
+                        <option value="@category">@category</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => Event.Category" />
+            </div>
+
+            <div class="event-card__field">
+                <label for="card-start-@Event.Id">Starts at</label>
+                <InputDate id="card-start-@Event.Id" class="form-control" TValue="DateTime"
+                           @bind-Value="Event.StartsAt" @bind-Value:after="NotifyChangedAsync" />
+                <ValidationMessage For="() => Event.StartsAt" />
+            </div>
+        </div>
+
+        <div class="event-card__field">
+            <label for="card-location-@Event.Id">Location</label>
+            <InputText id="card-location-@Event.Id" class="form-control"
+                       @bind-Value="Event.Location" @bind-Value:after="NotifyChangedAsync" />
+            <ValidationMessage For="() => Event.Location" />
+        </div>
+
+        <div class="event-card__row">
+            <div class="event-card__field">
+                <label for="card-capacity-@Event.Id">Capacity (seats)</label>
+                <InputNumber id="card-capacity-@Event.Id" class="form-control"
+                             @bind-Value="Event.Capacity" @bind-Value:after="NotifyChangedAsync" />
+                <ValidationMessage For="() => Event.Capacity" />
+            </div>
+
+            <div class="event-card__field">
+                <label for="card-price-@Event.Id">Price (USD)</label>
+                <InputNumber id="card-price-@Event.Id" class="form-control"
+                             @bind-Value="Event.Price" @bind-Value:after="NotifyChangedAsync" />
+                <ValidationMessage For="() => Event.Price" />
+            </div>
+        </div>
+
+        <div class="event-card__field event-card__field--inline">
+            <InputCheckbox id="card-published-@Event.Id"
+                           @bind-Value="Event.IsPublished" @bind-Value:after="NotifyChangedAsync" />
+            <label for="card-published-@Event.Id">Visible to attendees (published)</label>
+        </div>
+    }
+</article>
+
+@code {
+    /// <summary>The event displayed (and edited when <see cref="ReadOnly"/> is false).</summary>
+    [Parameter]
+    public EventItem Event { get; set; } = new();
+
+    /// <summary>
+    /// Raised after every bound field changes. Pairing this callback with the
+    /// <see cref="Event"/> parameter enables the <c>@bind-Event</c> syntax in parents.
+    /// </summary>
+    [Parameter]
+    public EventCallback<EventItem> EventChanged { get; set; }
+
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    /// <summary>Optional actions rendered at the bottom of a read-only card.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private async Task NotifyChangedAsync()
+    {
+        await EventChanged.InvokeAsync(Event);
+    }
+
+    private static string FormatPrice(decimal price) =>
+        price == 0 ? "Free" : "$" + price.ToString("0.00", CultureInfo.InvariantCulture);
+}

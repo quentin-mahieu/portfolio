@@ -1,0 +1,62 @@
+@page "/"
+@inject IEventService EventService
+@inject IRegistrationService Registrations
+@inject UserSession Session
+
+<PageTitle>EventEase · Home</PageTitle>
+
+<section class="hero">
+    <p class="eyebrow">Event management, simply</p>
+    <h1>Find your next event and keep every seat under control.</h1>
+    <p class="hero__lead">
+        EventEase lists community events as cards, lets organisers publish or edit them,
+        signs attendees up with validated forms and tracks who actually showed up.
+    </p>
+    <div class="hero__actions">
+        <a class="btn btn--primary" href="/events">Browse events</a>
+        <a class="btn" href="/events/new">Create an event</a>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section__head">
+        <h2>Next published events</h2>
+        <a href="/events">See all @EventService.GetAll().Count events</a>
+    </div>
+
+    <div class="card-grid">
+        @foreach (var item in _upcoming)
+        {
+            var remaining = Registrations.RemainingSeats(item);
+            <EventCard Event="item" ReadOnly="true">
+                <a class="btn btn--primary btn--small" href="@($"/events/{item.Id}")">Details</a>
+                <a class="btn btn--small" href="@($"/events/{item.Id}/register")">Register</a>
+                <span class="pill @(remaining > 0 ? "pill--ok" : "pill--full")">@(remaining > 0 ? $"{remaining} seats left" : "Full")</span>
+            </EventCard>
+        }
+    </div>
+</section>
+
+<section class="section section--muted">
+    <h2>How it works</h2>
+    <ol class="steps">
+        <li><strong>Browse</strong> the event cards on <a href="/events">/events</a>.</li>
+        <li><strong>Register</strong> with a validated form: name, email, seats and ticket type.</li>
+        <li><strong>Check in</strong> attendees on the attendance board and follow the live attendance rate.</li>
+        <li><strong>Track your session</strong> on <a href="/session">/session</a>: who you registered as and what you visited.</li>
+    </ol>
+</section>
+
+@code {
+    private List<EventItem> _upcoming = new();
+
+    protected override void OnInitialized()
+    {
+        Session.TrackPageView("Home");
+        _upcoming = EventService.GetAll()
+            .Where(e => e.IsPublished && e.IsUpcoming)
+            .OrderBy(e => e.StartsAt)
+            .Take(3)
+            .ToList();
+    }
+}

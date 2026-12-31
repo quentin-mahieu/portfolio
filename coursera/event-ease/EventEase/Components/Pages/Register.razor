@@ -1,0 +1,221 @@
+@page "/events/{EventId:int}/register"
+@using System.Globalization
+@inject IEventService EventService
+@inject IRegistrationService Registrations
+@inject UserSession Session
+
+<PageTitle>Register · @(_event?.Title ?? "Event not found") · EventEase</PageTitle>
+
+@if (_event is null)
+{
+    <section class="panel panel--warning" data-testid="event-missing">
+        <h1>Event not found</h1>
+        <p>No event exists with the identifier <strong>#@EventId</strong>, so registration cannot continue.</p>
+        <a class="btn btn--primary" href="/events">Back to all events</a>
+    </section>
+}
+else if (_confirmed is not null)
+{
+    var item = _event;
+    var attendee = _confirmed;
+
+    <section class="panel panel--success" data-testid="registration-confirmed">
+        <p class="eyebrow">Registration confirmed</p>
+        <h1>You're in, @attendee.FullName!</h1>
+        <p>
+            Your reference is <strong class="reference">@attendee.Reference</strong>.
+            Keep it for the check-in desk.
+        </p>
+        <dl class="summary-list">
+            <div><dt>Event</dt><dd>@item.Title</dd></div>
+            <div><dt>When</dt><dd>@item.StartsAt.ToString("dddd d MMMM yyyy, HH:mm")</dd></div>
+            <div><dt>Where</dt><dd>@item.Location</dd></div>
+            <div><dt>Seats</dt><dd>@attendee.Seats</dd></div>
+            <div><dt>Ticket</dt><dd>@attendee.TicketType</dd></div>
+            <div><dt>Total</dt><dd>@FormatPrice(item.Price * attendee.Seats)</dd></div>
+        </dl>
+        <p class="muted">
+            This registration also stored your identity in the session state, so the header now
+            shows you as signed in until the session ends or you sign out.
+        </p>
+        <div class="form-actions">
+            <a class="btn btn--primary" href="@($"/events/{item.Id}/check-in")">Open the attendance board</a>
+            <button type="button" class="btn" @onclick="RegisterAnother">Register another attendee</button>
+            <a class="btn btn--ghost" href="/session">View session state</a>
+        </div>
+    </section>
+}
+else
+{
+    var item = _event;
+    var remaining = Registrations.RemainingSeats(item);
+
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="/events">Events</a>
+        <span aria-hidden="true">/</span>
+        <a href="@($"/events/{item.Id}")">@item.Title</a>
+        <span aria-hidden="true">/</span>
+        <span>Registration</span>
+    </nav>
+
+    <div class="page-head">
+        <div>
+            <h1>Register for @item.Title</h1>
+            <p>
+                @item.StartsAt.ToString("dddd d MMMM yyyy, HH:mm") · @item.Location ·
+                @(item.Price == 0 ? "Free" : FormatPrice(item.Price) + " per seat")
+            </p>
+        </div>
+    </div>
+
+    <div class="register-layout">
+        <div class="panel">
+            @if (!item.IsPublished)
+            {
+                <p class="notice notice--info" data-testid="registration-closed">This event is a draft and is not open for registration yet.</p>
+            }
+            else if (remaining <= 0)
+            {
+                <p class="notice notice--warning" data-testid="registration-closed">This event is full. Registration is closed.</p>
+            }
+            else
+            {
+                <p class="pill pill--ok" data-testid="seats-left">@remaining seats left</p>
+
+                @if (_serverError is not null)
+                {
+                    <div class="notice notice--error" role="alert" data-testid="server-error">@_serverError</div>
+                }
+
+                <EditForm Model="_form" OnValidSubmit="SubmitAsync" id="registration-form">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary class="validation-summary" />
+
+                    <div class="field">
+                        <label for="reg-name">Full name</label>
+                        <InputText id="reg-name" class="form-control" autocomplete="name" @bind-Value="_form.FullName" />
+                        <ValidationMessage For="() => _form.FullName" />
+                    </div>
+
+                    <div class="field">
+                        <label for="reg-email">Email address</label>
+                        <InputText id="reg-email" class="form-control" type="email" autocomplete="email" @bind-Value="_form.Email" />
+                        <ValidationMessage For="() => _form.Email" />
+                    </div>
+
+                    <div class="field">
+                        <label for="reg-org">Organisation</label>
+                        <InputText id="reg-org" class="form-control" autocomplete="organization" @bind-Value="_form.Organisation" />
+                        <ValidationMessage For="() => _form.Organisation" />
+                    </div>
+
+                    <div class="row">
+                        <div class="field">
+                            <label for="reg-seats">Seats</label>
+                            <InputNumber id="reg-seats" class="form-control" @bind-Value="_form.Seats" />
+                            <ValidationMessage For="() => _form.Seats" />
+                        </div>
+
+                        <div class="field">
+                            <label for="reg-ticket">Ticket type</label>
+                            <InputSelect id="reg-ticket" class="form-control" @bind-Value="_form.TicketType">
+                                @foreach (var ticketType in RegistrationRequest.TicketTypes)
+                                {
+                                    <option value="@ticketType">@ticketType</option>
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="() => _form.TicketType" />
+                        </div>
+                    </div>
+
+                    <div class="field field--inline">
+                        <InputCheckbox id="reg-accessibility" @bind-Value="_form.NeedsAccessibilitySupport" />
+                        <label for="reg-accessibility">I need accessibility support</label>
+                    </div>
+
+                    <div class="field">
+                        <label for="reg-notes">Notes for the organisers</label>
+                        <InputTextArea id="reg-notes" class="form-control" rows="2" @bind-Value="_form.Notes" />
+                        <ValidationMessage For="() => _form.Notes" />
+                    </div>
+
+                    <div class="field field--inline">
+                        <InputCheckbox id="reg-coc" @bind-Value="_form.AcceptsCodeOfConduct" />
+                        <label for="reg-coc">I accept the event code of conduct</label>
+                    </div>
+                    <ValidationMessage For="() => _form.AcceptsCodeOfConduct" />
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn--primary">Confirm registration</button>
+                        <a class="btn btn--ghost" href="@($"/events/{item.Id}")">Back to the event</a>
+                    </div>
+                </EditForm>
+            }
+        </div>
+
+        <aside class="panel">
+            <h2>Event card</h2>
+            <EventCard Event="item" ReadOnly="true" />
+        </aside>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int EventId { get; set; }
+
+    private EventItem? _event;
+    private RegistrationRequest _form = new();
+    private Attendee? _confirmed;
+    private string? _serverError;
+
+    protected override void OnParametersSet()
+    {
+        _event = EventService.GetById(EventId);
+        _confirmed = null;
+        _serverError = null;
+        _form = new RegistrationRequest();
+
+        if (_event is not null)
+        {
+            Session.SetActiveEvent(_event);
+        }
+
+        Session.TrackPageView($"Register for event #{EventId}");
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_event is null)
+        {
+            return;
+        }
+
+        _serverError = null;
+        var result = Registrations.Register(_event.Id, _form);
+
+        if (!result.Success || result.Attendee is null)
+        {
+            // Business-rule failures come back from the service: event full,
+            // duplicate email, draft event, or unknown event.
+            _serverError = result.Error ?? "Registration failed. Please try again.";
+            return;
+        }
+
+        // Store the identity in the per-user session state (scoped to this circuit).
+        Session.SignIn(result.Attendee);
+        _confirmed = result.Attendee;
+        _form = new RegistrationRequest();
+        await Task.CompletedTask;
+    }
+
+    private void RegisterAnother()
+    {
+        _confirmed = null;
+        _form = new RegistrationRequest();
+        _serverError = null;
+    }
+
+    private static string FormatPrice(decimal amount) =>
+        amount == 0 ? "Free" : amount.ToString("0.00", CultureInfo.InvariantCulture) + " USD";
+}
