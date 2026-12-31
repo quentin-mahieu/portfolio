@@ -1,0 +1,27 @@
+# Keep the Docker build context small and free of secrets
+**/bin/
+**/obj/
+**/out/
+**/publish/
+**/artifacts/
+**/TestResults/
+**/coverage/
+.git/
+.github/
+.azure/
+.vs/
+.idea/
+.vscode/
+**/*.user
+**/*.suo
+.env
+.env.*
+!.env.example
+docker-compose*.yml
+Dockerfile*
+*.md
+docs/
+infra/
+scripts/
+tests/
+coursera/

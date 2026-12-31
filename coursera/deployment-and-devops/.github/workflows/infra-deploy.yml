@@ -1,0 +1,99 @@
+name: Infrastructure (Bicep)
+
+# Deploys infra/main.bicep to a resource group with what-if preview by default.
+# Triggered manually only: infrastructure changes need an explicit decision.
+#
+# Required GitHub configuration:
+#   secrets.AZURE_CLIENT_ID, secrets.AZURE_TENANT_ID, secrets.AZURE_SUBSCRIPTION_ID
+#   vars.AZURE_RESOURCE_GROUP_DEV, vars.AZURE_RESOURCE_GROUP_PROD
+#   vars.SQL_ENTRA_ADMIN_OBJECT_ID, vars.SQL_ENTRA_ADMIN_LOGIN
+#   secrets.JWT_SIGNING_KEY (optional; when absent Bicep generates a new random key)
+# The deployment identity needs "Owner" or "Contributor" on the resource group AND
+# "Key Vault Secrets Officer" on the vault (to write the Key Vault secrets it creates).
+#
+# NOTE: copy this file to the repository root .github/workflows/infra-deploy.yml to activate it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'dev'
+        type: choice
+        options: [dev, prod]
+      apply:
+        description: 'Apply the deployment (unchecked = what-if preview only)'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-${{ github.event.inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy-infra:
+    name: Bicep ${{ github.event.inputs.apply && 'deploy' || 'what-if' }} (${{ github.event.inputs.environment }})
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Compile Bicep
+        run: az bicep build --file coursera/deployment-and-devops/infra/main.bicep --stdout > /dev/null
+
+      - name: Preview or apply infrastructure
+        env:
+          ENVIRONMENT_NAME: ${{ github.event.inputs.environment }}
+          APPLY: ${{ github.event.inputs.apply }}
+          RESOURCE_GROUP: ${{ github.event.inputs.environment == 'prod' && vars.AZURE_RESOURCE_GROUP_PROD || vars.AZURE_RESOURCE_GROUP_DEV }}
+          SQL_ENTRA_ADMIN_OBJECT_ID: ${{ vars.SQL_ENTRA_ADMIN_OBJECT_ID }}
+          SQL_ENTRA_ADMIN_LOGIN: ${{ vars.SQL_ENTRA_ADMIN_LOGIN }}
+          JWT_SIGNING_KEY: ${{ secrets.JWT_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          cd coursera/deployment-and-devops
+          PARAMS=(
+            "infra/${ENVIRONMENT_NAME}.parameters.json"
+            "sqlEntraAdminObjectId=${SQL_ENTRA_ADMIN_OBJECT_ID}"
+            "sqlEntraAdminLogin=${SQL_ENTRA_ADMIN_LOGIN}"
+          )
+          if [ -n "${JWT_SIGNING_KEY}" ]; then
+            PARAMS+=("jwtSigningKey=${JWT_SIGNING_KEY}")
+          fi
+          if [ "${ENVIRONMENT_NAME}" = "prod" ]; then
+            PARAMS+=("seedDemoData=false")
+          fi
+          if [ "${APPLY}" = "true" ]; then
+            az deployment group create \
+              --resource-group "${RESOURCE_GROUP}" \
+              --name "orderflow-infra-$(date -u +%Y%m%d%H%M%S)" \
+              --template-file infra/main.bicep \
+              --parameters "${PARAMS[@]}" \
+              --output none
+            echo "Infrastructure deployed to ${RESOURCE_GROUP}."
+            az deployment group show \
+              --resource-group "${RESOURCE_GROUP}" \
+              --name "$(az deployment group list --resource-group "${RESOURCE_GROUP}" --query '[0].name' -o tsv)" \
+              --query 'properties.outputs' -o table
+          else
+            az deployment group what-if \
+              --resource-group "${RESOURCE_GROUP}" \
+              --template-file infra/main.bicep \
+              --parameters "${PARAMS[@]}"
+          fi

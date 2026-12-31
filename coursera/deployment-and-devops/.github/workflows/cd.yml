@@ -1,0 +1,176 @@
+name: CD
+
+# Continuous delivery for the OrderFlow API (Azure App Service, zip deploy, slot swap).
+# Flow: build -> test -> publish -> deploy to the staging slot -> smoke test -> swap -> verify;
+# a failed post-swap verification swaps back to the previous production version.
+# Authentication to Azure uses OpenID Connect (no stored cloud password).
+#
+# Required GitHub configuration (Settings > Secrets and variables > Actions):
+#   secrets.AZURE_CLIENT_ID, secrets.AZURE_TENANT_ID, secrets.AZURE_SUBSCRIPTION_ID
+#   vars.AZURE_RESOURCE_GROUP   (e.g. rg-orderflow-dev)
+#   secrets.SMOKE_USERNAME / secrets.SMOKE_PASSWORD  (optional; enables authenticated smoke checks)
+# The Azure AD app must be federated for this repository and have "Website Contributor" on the
+# App Service (plus "Reader" on the resource group).
+#
+# NOTE: copy this file to the repository root .github/workflows/cd.yml to activate it.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'coursera/deployment-and-devops/src/**'
+      - 'coursera/deployment-and-devops/tests/**'
+      - 'coursera/deployment-and-devops/scripts/**'
+      - '.github/workflows/cd.yml'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'dev'
+        type: choice
+        options: [dev, staging]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-${{ github.event.inputs.environment || 'dev' }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_VERSION: '8.0.x'
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  WORKDIR: coursera/deployment-and-devops
+
+jobs:
+  build-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: coursera/deployment-and-devops
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+          cache: true
+          cache-dependency-path: |
+            coursera/deployment-and-devops/src/OrderFlow.Api/OrderFlow.Api.csproj
+            coursera/deployment-and-devops/tests/OrderFlow.Tests/OrderFlow.Tests.csproj
+
+      - name: Restore
+        run: dotnet restore tests/OrderFlow.Tests/OrderFlow.Tests.csproj
+
+      - name: Build
+        run: dotnet build tests/OrderFlow.Tests/OrderFlow.Tests.csproj -c Release --no-restore
+
+      - name: Test (smoke gate: unit tests must pass before any deployment)
+        run: dotnet test tests/OrderFlow.Tests/OrderFlow.Tests.csproj -c Release --no-build
+
+      - name: Publish API
+        run: dotnet publish src/OrderFlow.Api/OrderFlow.Api.csproj -c Release --no-restore -o "${{ runner.temp }}/publish" /p:UseAppHost=false
+
+      - name: Zip publish output
+        run: |
+          cd "${{ runner.temp }}/publish"
+          zip -rq "${{ runner.temp }}/app.zip" .
+          ls -lh "${{ runner.temp }}/app.zip"
+
+      - name: Upload deployment package
+        uses: actions/upload-artifact@v4
+        with:
+          name: orderflow-api-package
+          path: ${{ runner.temp }}/app.zip
+          retention-days: 14
+
+  deploy:
+    name: Deploy to Azure (staging slot, smoke test, swap)
+    runs-on: ubuntu-latest
+    needs: build-test
+    environment: ${{ github.event.inputs.environment || 'dev' }}
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      ENVIRONMENT_NAME: ${{ github.event.inputs.environment || 'dev' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download deployment package
+        uses: actions/download-artifact@v4
+        with:
+          name: orderflow-api-package
+          path: ${{ runner.temp }}
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Resolve App Service names
+        id: app
+        env:
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+        run: |
+          set -euo pipefail
+          WEBAPP_NAME=$(az webapp list --resource-group "$RESOURCE_GROUP" --query "[?starts_with(name, 'app-orderflow-')].name | [0]" -o tsv)
+          if [ -z "$WEBAPP_NAME" ]; then
+            echo "No App Service named app-orderflow-* found in $RESOURCE_GROUP" >&2
+            exit 1
+          fi
+          echo "webapp_name=$WEBAPP_NAME" >> "$GITHUB_OUTPUT"
+          echo "staging_url=https://${WEBAPP_NAME}-staging.azurewebsites.net" >> "$GITHUB_OUTPUT"
+          echo "production_url=https://${WEBAPP_NAME}.azurewebsites.net" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy to staging slot
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ steps.app.outputs.webapp_name }}
+          slot-name: staging
+          package: ${{ runner.temp }}/app.zip
+
+      - name: Smoke test staging slot
+        env:
+          BASE_URL: ${{ steps.app.outputs.staging_url }}
+          SMOKE_USERNAME: ${{ secrets.SMOKE_USERNAME }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+        run: bash coursera/deployment-and-devops/scripts/smoke-test.sh
+
+      - name: Swap staging slot into production
+        run: |
+          set -euo pipefail
+          az webapp deployment slot swap \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --name "${{ steps.app.outputs.webapp_name }}" \
+            --slot staging \
+            --target-slot production
+
+      - name: Verify production after swap (swap back on failure)
+        env:
+          BASE_URL: ${{ steps.app.outputs.production_url }}
+          STAGING_URL: ${{ steps.app.outputs.staging_url }}
+          SMOKE_USERNAME: ${{ secrets.SMOKE_USERNAME }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if bash coursera/deployment-and-devops/scripts/smoke-test.sh; then
+            echo "Production verification passed."
+            exit 0
+          fi
+          echo "::error::Production verification failed after swap. Rolling back by swapping the slots again."
+          az webapp deployment slot swap \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --name "${{ steps.app.outputs.webapp_name }}" \
+            --slot staging \
+            --target-slot production
+          echo "Rollback complete: the previous production build is active again on $STAGING_URL."
+          exit 1

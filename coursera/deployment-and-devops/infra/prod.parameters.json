@@ -1,0 +1,18 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "workloadName": { "value": "orderflow" },
+    "envName": { "value": "prod" },
+    "sqlEntraAdminObjectId": { "value": "REPLACE-WITH-ENTRA-USER-OR-GROUP-OBJECT-ID" },
+    "sqlEntraAdminLogin": { "value": "REPLACE-WITH-ENTRA-USER-UPN-OR-GROUP-NAME" },
+    "appServicePlanSku": { "value": "P1v3" },
+    "appServicePlanTier": { "value": "PremiumV3" },
+    "sqlDatabaseSku": { "value": "S0" },
+    "sqlDatabaseTier": { "value": "Standard" },
+    "redisSkuName": { "value": "Standard" },
+    "redisSkuFamily": { "value": "C" },
+    "redisCapacity": { "value": 1 },
+    "seedDemoData": { "value": false }
+  }
+}

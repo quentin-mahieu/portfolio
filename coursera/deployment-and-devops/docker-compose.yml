@@ -1,0 +1,47 @@
+# Local development stack: SQL Server 2022, optionally Redis, and the OrderFlow API.
+# Usage: cp .env.example .env && docker compose up --build
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: "${SQL_SA_PASSWORD:?set SQL_SA_PASSWORD in .env}"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  cache:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "6379:6379"
+    profiles:
+      - redis
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Server=sql,1433;Database=OrderFlow;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=False;"
+      Jwt__Key: "${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env}"
+      Cache__RedisEnabled: "${CACHE_REDIS_ENABLED:-false}"
+      Cache__RedisConnectionString: "cache:6379"
+      ApplicationInsights__ConnectionString: "${APPLICATIONINSIGHTS_CONNECTION_STRING:-}"
+    ports:
+      - "5190:8080"
+    depends_on:
+      sql:
+        condition: service_healthy
+
+volumes:
+  sql-data:

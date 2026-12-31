@@ -1,0 +1,72 @@
+name: Nightly maintenance
+
+# Scheduled operations for the OrderFlow API:
+#   1. health check of the production App Service;
+#   2. removal of expired refresh tokens and audit entries older than the retention window
+#      through the admin-only /api/maintenance endpoints;
+#   3. optional backup restore drill (only when vars.ENABLE_BACKUP_VERIFY = 'true').
+#
+# Required GitHub configuration:
+#   vars.ORDERFLOW_BASE_URL (e.g. https://app-orderflow-dev.azurewebsites.net)
+#   secrets.MAINTENANCE_USERNAME / secrets.MAINTENANCE_PASSWORD (an Administrator account)
+# For the backup drill:
+#   vars.ENABLE_BACKUP_VERIFY = 'true', vars.BACKUP_RESOURCE_GROUP, vars.BACKUP_SQL_SERVER, vars.BACKUP_SQL_DATABASE
+#
+# NOTE: copy this file to the repository root .github/workflows/nightly-maintenance.yml to activate it.
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-maintenance
+  cancel-in-progress: false
+
+jobs:
+  health-and-purge:
+    name: Health check and data retention
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Health check
+        env:
+          BASE_URL: ${{ vars.ORDERFLOW_BASE_URL }}
+        run: bash coursera/deployment-and-devops/scripts/health-check.sh
+
+      - name: Purge expired refresh tokens and old audit entries
+        env:
+          BASE_URL: ${{ vars.ORDERFLOW_BASE_URL }}
+          ADMIN_USERNAME: ${{ secrets.MAINTENANCE_USERNAME }}
+          ADMIN_PASSWORD: ${{ secrets.MAINTENANCE_PASSWORD }}
+        run: bash coursera/deployment-and-devops/scripts/maintenance/purge-expired-tokens.sh
+
+  backup-verify:
+    name: Backup restore drill
+    runs-on: ubuntu-latest
+    if: vars.ENABLE_BACKUP_VERIFY == 'true'
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Restore latest point-in-time backup to a temporary database and delete it
+        env:
+          RESOURCE_GROUP: ${{ vars.BACKUP_RESOURCE_GROUP }}
+          SQL_SERVER: ${{ vars.BACKUP_SQL_SERVER }}
+          SQL_DATABASE: ${{ vars.BACKUP_SQL_DATABASE }}
+        run: bash coursera/deployment-and-devops/scripts/maintenance/backup-verify.sh
