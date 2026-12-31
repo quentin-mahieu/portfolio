@@ -1,0 +1,68 @@
+@page "/"
+
+<PageTitle>InventoryHub - Home</PageTitle>
+
+<h1>InventoryHub</h1>
+
+<p class="lede">
+    This sample application shows a complete front-end / back-end integration: a Blazor WebAssembly
+    client (this application) consumes the JSON API exposed by the InventoryHub ASP.NET Core back-end.
+</p>
+
+<section class="card">
+    <h2>API endpoints used by the client</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">Method</th>
+                <th scope="col">Route</th>
+                <th scope="col">Purpose</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/productlist</code></td>
+                <td>Product list used by the Products page (array of products with a nested category).</td>
+            </tr>
+            <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/products/&#123;id&#125;</code></td>
+                <td>Single product, 404 ProblemDetails when the id does not exist.</td>
+            </tr>
+            <tr>
+                <td><code>POST</code></td>
+                <td><code>/api/products</code></td>
+                <td>Create a product, 400 ValidationProblem when a field is invalid.</td>
+            </tr>
+            <tr>
+                <td><code>PUT</code></td>
+                <td><code>/api/products/&#123;id&#125;</code></td>
+                <td>Update a product, 404 when the id does not exist.</td>
+            </tr>
+            <tr>
+                <td><code>DELETE</code></td>
+                <td><code>/api/products/&#123;id&#125;</code></td>
+                <td>Delete a product, 404 when the id does not exist.</td>
+            </tr>
+            <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/categories</code></td>
+                <td>Categories that can be assigned to a product.</td>
+            </tr>
+            <tr>
+                <td><code>GET</code></td>
+                <td><code>/health</code></td>
+                <td>Liveness probe returning a small JSON object.</td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+
+<section class="card">
+    <h2>Try it</h2>
+    <p>
+        Open the <a href="products">Products</a> page to load the inventory from the API. If the API is not
+        running, the page explains what went wrong and offers a retry instead of crashing.
+    </p>
+</section>

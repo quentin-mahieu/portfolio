@@ -1,0 +1,52 @@
+@base = http://localhost:5180
+
+### Health
+GET {{base}}/health
+
+### Product list (normalized JSON with nested category)
+GET {{base}}/api/productlist
+
+### Product list filtered on the server
+GET {{base}}/api/productlist?categoryId=101&inStockOnly=true
+
+### Single product
+GET {{base}}/api/products/1
+
+### Unknown product -> 404 problem details
+GET {{base}}/api/products/999
+
+### Validation error -> 400 problem details
+POST {{base}}/api/products
+Content-Type: application/json
+
+{
+  "name": "  ",
+  "price": -5,
+  "stock": 3,
+  "categoryId": 999
+}
+
+### Create a product -> 201 Created
+POST {{base}}/api/products
+Content-Type: application/json
+
+{
+  "name": "Wireless Mouse",
+  "price": 29.90,
+  "stock": 45,
+  "categoryId": 102
+}
+
+### Update a product
+PUT {{base}}/api/products/1
+Content-Type: application/json
+
+{
+  "name": "Laptop Pro",
+  "price": 1350.00,
+  "stock": 20,
+  "categoryId": 101
+}
+
+### Delete a product -> 204 No Content
+DELETE {{base}}/api/products/6

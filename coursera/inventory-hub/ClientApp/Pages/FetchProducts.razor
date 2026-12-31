@@ -1,0 +1,152 @@
+@page "/products"
+@page "/fetchproducts"
+@inject ProductApiClient Api
+@inject ILogger<FetchProducts> Logger
+
+<PageTitle>InventoryHub - Products</PageTitle>
+
+<h1>Products</h1>
+
+<p class="lede">
+    Product list loaded from <code>GET /api/productlist</code> on the InventoryHub API.
+</p>
+
+<div class="toolbar">
+    <label class="search">
+        <span>Search</span>
+        <input type="search" placeholder="Name or category" @bind="_search" @bind:event="oninput" />
+    </label>
+    <button class="button" @onclick="RefreshAsync" disabled="@_loading">
+        @(_loading ? "Loading..." : "Refresh from API")
+    </button>
+</div>
+
+@if (_loading)
+{
+    <p class="state state-loading" role="status">Loading products...</p>
+}
+else if (_error is not null)
+{
+    <div class="state state-error" role="alert">
+        <p>@_error</p>
+        <button class="button" @onclick="TryAgainAsync">Try again</button>
+    </div>
+}
+else if (_products is null || _products.Count == 0)
+{
+    <p class="state state-empty">No products are registered in the inventory yet.</p>
+}
+else
+{
+    var visible = FilteredProducts;
+    <p class="summary">
+        @visible.Count of @_products.Count product(s) shown. Loaded at @_loadedAt.ToString("HH:mm:ss").
+    </p>
+
+    @if (visible.Count == 0)
+    {
+        <p class="state state-empty">No product matches "@_search".</p>
+    }
+    else
+    {
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Category</th>
+                    <th scope="col" class="num">Price</th>
+                    <th scope="col" class="num">Stock</th>
+                    <th scope="col">Availability</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var product in visible)
+                {
+                    <tr @key="product.Id">
+                        <td>@product.Id</td>
+                        <td>@product.Name</td>
+                        <td>@(product.Category?.Name ?? "-")</td>
+                        <td class="num">@product.Price.ToString("C2")</td>
+                        <td class="num">@product.Stock</td>
+                        <td>
+                            @if (product.Stock <= 0)
+                            {
+                                <span class="badge badge-out">Out of stock</span>
+                            }
+                            else if (product.Stock <= 20)
+                            {
+                                <span class="badge badge-low">Low stock</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-in">In stock</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@code {
+    private IReadOnlyList<Product>? _products;
+    private bool _loading = true;
+    private string? _error;
+    private string _search = string.Empty;
+    private DateTimeOffset _loadedAt;
+
+    // Filtering happens in memory on the already loaded list: typing in the search box never
+    // triggers another API call.
+    private IReadOnlyList<Product> FilteredProducts
+    {
+        get
+        {
+            var items = _products ?? Array.Empty<Product>();
+            var term = _search.Trim();
+            if (term.Length == 0)
+            {
+                return items;
+            }
+
+            return items
+                .Where(product =>
+                    product.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    (product.Category is not null && product.Category.Name.Contains(term, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+        }
+    }
+
+    protected override Task OnInitializedAsync() => LoadAsync(forceRefresh: false);
+
+    private Task TryAgainAsync() => LoadAsync(forceRefresh: false);
+
+    private Task RefreshAsync() => LoadAsync(forceRefresh: true);
+
+    private async Task LoadAsync(bool forceRefresh)
+    {
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            _products = await Api.GetProductsAsync(forceRefresh);
+            _loadedAt = DateTimeOffset.Now;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+            Logger.LogWarning(ex, "Loading the product list failed.");
+        }
+        catch (Exception ex)
+        {
+            _error = "Something went wrong while loading the products. Please try again.";
+            Logger.LogError(ex, "Unexpected error while loading the product list.");
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://inventoryhub.example/schemas/product-list.schema.json",
+  "title": "ProductList",
+  "description": "Response body of GET /api/productlist: a JSON array of Product objects.",
+  "type": "array",
+  "items": {
+    "$ref": "product.schema.json"
+  }
+}

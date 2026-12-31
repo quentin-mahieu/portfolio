@@ -1,0 +1,11 @@
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": {
+    "name": ["Name is required."],
+    "price": ["Price cannot be negative."],
+    "stock": ["Stock cannot be negative."],
+    "categoryId": ["The category does not exist."]
+  }
+}

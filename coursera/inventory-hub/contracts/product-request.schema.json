@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://inventoryhub.example/schemas/product-request.schema.json",
+  "title": "ProductRequest",
+  "description": "Request body accepted by POST /api/products and PUT /api/products/{id}. The category is referenced by id; the server expands it in the response.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "price", "stock", "categoryId"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "price": {
+      "type": "number",
+      "minimum": 0
+    },
+    "stock": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "categoryId": {
+      "type": "integer"
+    }
+  }
+}

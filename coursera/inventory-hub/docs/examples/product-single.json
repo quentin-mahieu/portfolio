@@ -1,0 +1,10 @@
+{
+  "id": 1,
+  "name": "Laptop",
+  "price": 1200.50,
+  "stock": 25,
+  "category": {
+    "id": 101,
+    "name": "Electronics"
+  }
+}
