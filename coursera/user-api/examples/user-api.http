@@ -1,0 +1,78 @@
+# Sample requests for the User API.
+# Can be sent from Visual Studio Code with the "REST Client" extension, or copied as curl commands.
+# Replace the apiKey value with the key you configured (environment variable ApiKey__Value).
+
+@baseUrl = http://localhost:5080
+@apiKey = replace-with-your-api-key
+
+### Health check (no API key required)
+GET {{baseUrl}}/health
+
+### 1. Create a user (201 Created)
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "fullName": "Alex Rivera",
+  "email": "alex.rivera@example.com",
+  "password": "SecurePass123"
+}
+
+### 2. Create a user with invalid data (400 Bad Request + ValidationProblemDetails)
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "fullName": "A",
+  "email": "not-an-email",
+  "password": "short"
+}
+
+### 3. Create a user with an e-mail that already exists (409 Conflict)
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "fullName": "Another Name",
+  "email": "alex.rivera@example.com",
+  "password": "AnotherPass123"
+}
+
+### 4. List all users (200 OK)
+GET {{baseUrl}}/api/users
+X-Api-Key: {{apiKey}}
+
+### 5. Get a single user (200 OK, or 404 Not Found)
+GET {{baseUrl}}/api/users/1
+X-Api-Key: {{apiKey}}
+
+### 6. Update a user (200 OK) - password omitted, so the current password is kept
+PUT {{baseUrl}}/api/users/1
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "fullName": "Alex Rivera",
+  "email": "alex.rivera@example.com"
+}
+
+### 7. Update a user and change the password (200 OK)
+PUT {{baseUrl}}/api/users/1
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "fullName": "Alex Rivera",
+  "email": "alex.rivera@example.com",
+  "password": "NewSecurePass456"
+}
+
+### 8. Delete a user (204 No Content, or 404 Not Found)
+DELETE {{baseUrl}}/api/users/1
+X-Api-Key: {{apiKey}}
+
+### 9. Call without an API key (401 Unauthorized)
+GET {{baseUrl}}/api/users

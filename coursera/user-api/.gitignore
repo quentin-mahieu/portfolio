@@ -1,0 +1,16 @@
+# Build output
+bin/
+obj/
+
+# IDE and user-specific files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userprefs
+
+# Local secrets and environment files (never commit these)
+.env
+*.local.json
+appsettings.Local.json
